@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inscribed Circle & Triangle Geometry Simulator</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .header {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto 16px auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .title-group h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .title-group p {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .main-container {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 16px;
+    flex: 1;
+  }
+
+  @media (max-width: 800px) {
+    .main-container {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .canvas-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .step-banner {
+    background: #eff6ff;
+    border-bottom: 1px solid #dbeafe;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .step-badge {
+    background: var(--primary);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .step-text {
+    font-size: 0.925rem;
+    font-weight: 500;
+    color: #1e3a8a;
+    flex: 1;
+  }
+
+  canvas {
+    width: 100%;
+    height: 500px;
+    display: block;
+    cursor: crosshair;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+    touch-action: none;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  .panel h2 {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  button {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-main);
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  button:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  button.primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  button.primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  button.accent {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  button.accent:hover:not(:disabled) {
+    background: #059669;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .preset-btn {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.85rem;
+  }
+
+  .stat-row:last-child {
+    border-bottom: none;
+  }
+
+  .stat-label {
+    color: var(--text-muted);
+  }
+
+  .stat-val {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    margin-top: 8px;
+    cursor: pointer;
+  }
+
+  .alert-box {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    display: none;
+  }
+
+  .alert-box.warn {
+    display: block;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+  }
+
+  .alert-box.success {
+    display: block;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title-group">
+    <h1>Circle Inside a Triangle Simulator</h1>
+    <p>Interactive geometry exploration: Construct a triangle, pick a center, and draw your circle.</p>
+  </div>
+  <button id="resetBtn" onclick="resetAll()">↺ Start Over</button>
+</div>
+
+<div class="main-container">
+  <div class="canvas-card">
+    <div class="step-banner">
+      <span class="step-badge" id="stepBadge">Step 1 of 3</span>
+      <span class="step-text" id="stepInstruction">Click 3 points on the canvas to draw any triangle (or pick a preset).</span>
+    </div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+
+  <div class="sidebar">
+    <!-- Controls Panel -->
+    <div class="panel">
+      <h2>Actions & Presets</h2>
+      <div class="btn-group">
+        <button id="undoVertexBtn" onclick="undoLastAction()">↩ Undo Last Step</button>
+        <button id="fitMaxBtn" class="accent" onclick="snapToMaxCircle()" disabled>◎ Max Circle for This Center</button>
+        <button id="snapIncenterBtn" class="primary" onclick="snapToIncenter()" disabled>★ Snap to True Incenter (Incircle)</button>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Quick Triangle Presets:</span>
+        <div class="preset-grid">
+          <button class="preset-btn" onclick="loadPreset('equilateral')">Equilateral</button>
+          <button class="preset-btn" onclick="loadPreset('right')">Right-Angled</button>
+          <button class="preset-btn" onclick="loadPreset('obtuse')">Obtuse</button>
+          <button class="preset-btn" onclick="loadPreset('isosceles')">Isosceles</button>
+        </div>
+      </div>
+
+      <label class="toggle-row" style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border);">
+        <span>Show Perpendicular Distances</span>
+        <input type="checkbox" id="showPerpToggle" checked onchange="draw()">
+      </label>
+      <label class="toggle-row">
+        <span>Show True Incenter Hint</span>
+        <input type="checkbox" id="showIncenterToggle" onchange="draw()">
+      </label>
+    </div>
+
+    <!-- Measurements Panel -->
+    <div class="panel">
+      <h2>Live Measurements</h2>
+      <div class="stat-row">
+        <span class="stat-label">Triangle Type:</span>
+        <span class="stat-val" id="triType">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Center Position:</span>
+        <span class="stat-val" id="centerPos">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Your Circle Radius:</span>
+        <span class="stat-val" id="userRadius">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Max Allowed Radius:</span>
+        <span class="stat-val" id="maxRadius">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Largest Possible Inradius:</span>
+        <span class="stat-val" id="trueInradius">—</span>
+      </div>
+
+      <div id="feedbackBox" class="alert-box"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+// State:
+// 0 = placing vertices (0 to 2 placed)
+// 1 = triangle complete, waiting for student to click an interior center point
+// 2 = center placed, dragging/adjusting radius (or interactive editing)
+let state = 0;
+let vertices = []; // [{x, y}, ...]
+let center = null; // {x, y}
+let radius = 0;
+let isDraggingRadius = false;
+let draggedVertexIndex = -1;
+let isDraggingCenter = false;
+let mousePos = null;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// Geometry helpers
+function dist(p1, p2) {
+  return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+}
+
+// Point in triangle using barycentric coordinates
+function isPointInTriangle(p, a, b, c) {
+  const areaOrig = Math.abs((b.x - a.x)*(c.y - a.y) - (c.x - a.x)*(b.y - a.y));
+  if (areaOrig < 1) return false;
+  const area1 = Math.abs((a.x - p.x)*(b.y - p.y) - (b.x - p.x)*(a.y - p.y));
+  const area2 = Math.abs((b.x - p.x)*(c.y - p.y) - (c.x - p.x)*(b.y - p.y));
+  const area3 = Math.abs((c.x - p.x)*(a.y - p.y) - (a.x - p.x)*(c.y - p.y));
+  return Math.abs((area1 + area2 + area3) - areaOrig) < 0.5;
+}
+
+// Perpendicular projection and distance from P to segment AB
+function pointToSegmentInfo(p, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lenSq = dx*dx + dy*dy;
+  let t = 0;
+  if (lenSq > 0) {
+    t = ((p.x - a.x)*dx + (p.y - a.y)*dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+  }
+  const proj = { x: a.x + t * dx, y: a.y + t * dy };
+  return { distance: dist(p, proj), proj };
+}
+
+function getMaxRadiusAt(p) {
+  if (vertices.length < 3 || !p) return 0;
+  const d1 = pointToSegmentInfo(p, vertices[0], vertices[1]).distance;
+  const d2 = pointToSegmentInfo(p, vertices[1], vertices[2]).distance;
+  const d3 = pointToSegmentInfo(p, vertices[2], vertices[0]).distance;
+  return Math.min(d1, d2, d3);
+}
+
+function getIncircle() {
+  if (vertices.length < 3) return null;
+  const [A, B, C] = vertices;
+  const a = dist(B, C);
+  const b = dist(A, C);
+  const c = dist(A, B);
+  const p = a + b + c;
+  if (p === 0) return null;
+  const ix = (a * A.x + b * B.x + c * C.x) / p;
+  const iy = (a * A.y + b * B.y + c * C.y) / p;
+  const incenter = { x: ix, y: iy };
+  const inradius = getMaxRadiusAt(incenter);
+  return { center: incenter, radius: inradius };
+}
+
+function classifyTriangle() {
+  if (vertices.length < 3) return "—";
+  const [A, B, C] = vertices;
+  const sides = [dist(B, C), dist(A, C), dist(A, B)].sort((x, y) => x - y);
+  const [s1, s2, s3] = sides;
+  if (s1 + s2 <= s3 + 0.1) return "Collinear (Invalid)";
+
+  // Side classification
+  let sideType = "Scalene";
+  if (Math.abs(s1 - s3) < 4) sideType = "Equilateral";
+  else if (Math.abs(s1 - s2) < 4 || Math.abs(s2 - s3) < 4) sideType = "Isosceles";
+
+  // Angle classification via law of cosines
+  const sqDiff = (s1*s1 + s2*s2) - s3*s3;
+  const tol = s3 * 3;
+  let angleType = "Acute";
+  if (Math.abs(sqDiff) < tol) angleType = "Right";
+  else if (sqDiff < 0) angleType = "Obtuse";
+
+  return `${angleType} ${sideType}`;
+}
+
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: clientX - rect.left,
+    y: clientY - rect.top
+  };
+}
+
+// Mouse / Touch Interaction
+canvas.addEventListener('pointerdown', (e) => {
+  const pos = getCanvasCoords(e);
+
+  // Check if grabbing an existing vertex to reshape triangle
+  if (vertices.length === 3) {
+    for (let i = 0; i < 3; i++) {
+      if (dist(pos, vertices[i]) < 14) {
+        draggedVertexIndex = i;
+        return;
+      }
+    }
+  }
+
+  // Step 1: Placing triangle vertices
+  if (state === 0) {
+    vertices.push(pos);
+    if (vertices.length === 3) {
+      state = 1;
+    }
+    updateUI();
+    draw();
+    return;
+  }
+
+  // Step 2: Choosing center inside triangle
+  if (state === 1) {
+    if (isPointInTriangle(pos, vertices[0], vertices[1], vertices[2])) {
+      center = pos;
+      radius = 0;
+      state = 2;
+      isDraggingRadius = true;
+      updateUI();
+      draw();
+    } else {
+      showFeedback("Please click a point strictly INSIDE the triangle to set the circle's center.", "warn");
+    }
+    return;
+  }
+
+  // Step 3: Circle exists -> check if dragging center or adjusting radius
+  if (state === 2) {
+    if (center && dist(pos, center) < 12) {
+      isDraggingCenter = true;
+      return;
+    }
+    // Otherwise start dragging radius from current center
+    isDraggingRadius = true;
+    radius = dist(center, pos);
+    updateUI();
+    draw();
+  }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const pos = getCanvasCoords(e);
+  mousePos = pos;
+
+  if (draggedVertexIndex !== -1) {
+    vertices[draggedVertexIndex] = pos;
+    // Keep center inside if possible
+    if (center && !isPointInTriangle(center, vertices[0], vertices[1], vertices[2])) {
+      const inc = getIncircle();
+      if (inc) center = inc.center;
+    }
+    updateUI();
+    draw();
+    return;
+  }
+
+  if (isDraggingCenter && center) {
+    if (isPointInTriangle(pos, vertices[0], vertices[1], vertices[2])) {
+      center = pos;
+      updateUI();
+      draw();
+    }
+    return;
+  }
+
+  if (isDraggingRadius && center) {
+    radius = dist(center, pos);
+    updateUI();
+    draw();
+    return;
+  }
+
+  // Cursor feedback
+  if (vertices.length === 3 && vertices.some(v => dist(pos, v) < 14)) {
+    canvas.style.cursor = 'grab';
+  } else if (center && dist(pos, center) < 12) {
+    canvas.style.cursor = 'move';
+  } else {
+    canvas.style.cursor = 'crosshair';
+  }
+
+  if (state === 0 || state === 1) {
+    draw();
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  isDraggingRadius = false;
+  draggedVertexIndex = -1;
+  isDraggingCenter = false;
+  updateUI();
+  draw();
+});
+
+// Controls
+function undoLastAction() {
+  if (state === 2) {
+    center = null;
+    radius = 0;
+    state = 1;
+  } else if (state === 1) {
+    vertices.pop();
+    state = 0;
+  } else if (state === 0 && vertices.length > 0) {
+    vertices.pop();
+  }
+  clearFeedback();
+  updateUI();
+  draw();
+}
+
+function resetAll() {
+  state = 0;
+  vertices = [];
+  center = null;
+  radius = 0;
+  clearFeedback();
+  updateUI();
+  draw();
+}
+
+function loadPreset(type) {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  const cx = w / 2;
+  const cy = h / 2;
+
+  if (type === 'equilateral') {
+    const r = Math.min(w, h) * 0.36;
+    vertices = [
+      { x: cx, y: cy - r },
+      { x: cx - r * Math.cos(Math.PI / 6), y: cy + r * Math.sin(Math.PI / 6) },
+      { x: cx + r * Math.cos(Math.PI / 6), y: cy + r * Math.sin(Math.PI / 6) }
+    ];
+  } else if (type === 'right') {
+    vertices = [
+      { x: cx - 140, y: cy - 130 },
+      { x: cx - 140, y: cy + 130 },
+      { x: cx + 160, y: cy + 130 }
+    ];
+  } else if (type === 'obtuse') {
+    vertices = [
+      { x: cx - 190, y: cy - 90 },
+      { x: cx - 40, y: cy + 120 },
+      { x: cx + 210, y: cy + 120 }
+    ];
+  } else if (type === 'isosceles') {
+    vertices = [
+      { x: cx, y: cy - 160 },
+      { x: cx - 110, y: cy + 140 },
+      { x: cx + 110, y: cy + 140 }
+    ];
+  }
+
+  state = 1;
+  center = null;
+  radius = 0;
+  clearFeedback();
+  updateUI();
+  draw();
+}
+
+function snapToMaxCircle() {
+  if (!center) return;
+  radius = getMaxRadiusAt(center);
+  updateUI();
+  draw();
+}
+
+function snapToIncenter() {
+  if (vertices.length < 3) return;
+  const inc = getIncircle();
+  if (!inc) return;
+  center = { ...inc.center };
+  radius = inc.radius;
+  state = 2;
+  updateUI();
+  draw();
+}
+
+function showFeedback(msg, type) {
+  const box = document.getElementById('feedbackBox');
+  box.textContent = msg;
+  box.className = `alert-box ${type}`;
+}
+
+function clearFeedback() {
+  const box = document.getElementById('feedbackBox');
+  box.className = 'alert-box';
+  box.textContent = '';
+}
+
+function updateUI() {
+  const badge = document.getElementById('stepBadge');
+  const instr = document.getElementById('stepInstruction');
+  const fitMaxBtn = document.getElementById('fitMaxBtn');
+  const snapIncenterBtn = document.getElementById('snapIncenterBtn');
+
+  if (state === 0) {
+    badge.textContent = `Step 1 of 3 (${vertices.length}/3)`;
+    instr.textContent = `Click ${3 - vertices.length} more point${3 - vertices.length === 1 ? '' : 's'} on the canvas to complete your triangle.`;
+    fitMaxBtn.disabled = true;
+    snapIncenterBtn.disabled = true;
+  } else if (state === 1) {
+    badge.textContent = "Step 2 of 3";
+    instr.textContent = "Click any point INSIDE the triangle to place the center of your circle (or drag corners to reshape).";
+    fitMaxBtn.disabled = true;
+    snapIncenterBtn.disabled = false;
+  } else if (state === 2) {
+    badge.textContent = "Step 3 of 3";
+    instr.textContent = "Click and drag anywhere on the canvas to resize your circle, or drag the center/corners to explore!";
+    fitMaxBtn.disabled = false;
+    snapIncenterBtn.disabled = false;
+  }
+
+  // Stats
+  document.getElementById('triType').textContent = classifyTriangle();
+  const inc = getIncircle();
+  document.getElementById('trueInradius').textContent = inc ? `${inc.radius.toFixed(1)} px` : "—";
+
+  if (center) {
+    document.getElementById('centerPos').textContent = `(${Math.round(center.x)}, ${Math.round(center.y)})`;
+    const maxR = getMaxRadiusAt(center);
+    document.getElementById('maxRadius').textContent = `${maxR.toFixed(1)} px`;
+    document.getElementById('userRadius').textContent = `${radius.toFixed(1)} px`;
+
+    if (radius > maxR + 0.8) {
+      showFeedback("Outside boundary! Your radius exceeds the shortest distance to a side, so the circle crosses outside the triangle.", "warn");
+    } else if (inc && Math.abs(radius - inc.radius) < 2.5 && dist(center, inc.center) < 3) {
+      showFeedback("Perfect Incircle! Your center is at the Incenter and touches all 3 sides tangentially.", "success");
+    } else if (Math.abs(radius - maxR) < 2 && radius > 5) {
+      showFeedback("Tangent to 1 side! Notice it touches the closest side first. Move the center toward the Incenter to touch all 3 sides!", "success");
+    } else {
+      clearFeedback();
+    }
+  } else {
+    document.getElementById('centerPos').textContent = "—";
+    document.getElementById('maxRadius').textContent = "—";
+    document.getElementById('userRadius').textContent = "—";
+  }
+}
+
+function draw() {
+  const rect = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+
+  const showPerp = document.getElementById('showPerpToggle').checked;
+  const showIncenter = document.getElementById('showIncenterToggle').checked;
+
+  // 1. Draw Triangle or Partial Edges
+  if (vertices.length > 0) {
+    ctx.beginPath();
+    ctx.moveTo(vertices[0].x, vertices[0].y);
+    for (let i = 1; i < vertices.length; i++) {
+      ctx.lineTo(vertices[i].x, vertices[i].y);
+    }
+    if (vertices.length === 3) {
+      ctx.closePath();
+      ctx.fillStyle = "rgba(37, 99, 235, 0.06)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#1e293b";
+      ctx.stroke();
+    } else {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#64748b";
+      ctx.stroke();
+      // Preview line to mouse
+      if (mousePos) {
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.moveTo(vertices[vertices.length - 1].x, vertices[vertices.length - 1].y);
+        ctx.lineTo(mousePos.x, mousePos.y);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  // 2. True Incenter Hint (optional toggle)
+  if (vertices.length === 3 && showIncenter) {
+    const inc = getIncircle();
+    if (inc) {
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.arc(inc.center.x, inc.center.y, inc.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(inc.center.x, inc.center.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#10b981";
+      ctx.fill();
+      ctx.font = "600 11px sans-serif";
+      ctx.fillText("Incenter", inc.center.x + 8, inc.center.y - 6);
+    }
+  }
+
+  // 3. Perpendicular distances from Center to each side
+  if (vertices.length === 3 && center && showPerp) {
+    const edges = [
+      [vertices[0], vertices[1]],
+      [vertices[1], vertices[2]],
+      [vertices[2], vertices[0]]
+    ];
+    edges.forEach(([a, b]) => {
+      const info = pointToSegmentInfo(center, a, b);
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.moveTo(center.x, center.y);
+      ctx.lineTo(info.proj.x, info.proj.y);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Small dot at projection point
+      ctx.beginPath();
+      ctx.arc(info.proj.x, info.proj.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = "#64748b";
+      ctx.fill();
+    });
+  }
+
+  // 4. Student's Circle
+  if (center && radius > 0) {
+    const maxR = getMaxRadiusAt(center);
+    const isOut = radius > maxR + 0.8;
+
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = isOut ? "rgba(239, 68, 68, 0.12)" : "rgba(16, 185, 129, 0.16)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isOut ? "#ef4444" : "#10b981";
+    ctx.stroke();
+
+    // Radius line
+    ctx.beginPath();
+    ctx.moveTo(center.x, center.y);
+    ctx.lineTo(center.x + radius, center.y);
+    ctx.strokeStyle = isOut ? "#dc2626" : "#047857";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 5. Center Point
+  if (center) {
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#ef4444";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText("Center O", center.x + 9, center.y + 4);
+  }
+
+  // 6. Triangle Vertices (A, B, C)
+  const labels = ["A", "B", "C"];
+  vertices.forEach((v, idx) => {
+    ctx.beginPath();
+    ctx.arc(v.x, v.y, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#2563eb";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(labels[idx], v.x + 9, v.y - 8);
+  });
+}
+
+// Initialize
+resizeCanvas();
+updateUI();
+</script>
+</body>
+</html>
